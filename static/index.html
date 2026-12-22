@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html ng-app="churnApp">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Churn Analytics Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body ng-controller="DashboardCtrl as vm" ng-cloak>
+  <header><h1>Telecom Churn Analytics</h1><span>synthetic data &middot; batch scored</span></header>
+
+  <p class="error" ng-if="vm.error">{{vm.error}}</p>
+
+  <section class="tiles">
+    <div class="tile"><b>{{vm.summary.totals.customers | number}}</b>Customers</div>
+    <div class="tile"><b>{{vm.summary.totals.churn_rate * 100 | number:1}}%</b>Historical churn rate</div>
+    <div class="tile high"><b>{{vm.band('high').customers | number}}</b>High-risk customers</div>
+    <div class="tile high"><b>${{vm.band('high').monthly_revenue | number:0}}</b>Monthly revenue at risk</div>
+  </section>
+
+  <section class="grid">
+    <div class="card">
+      <h2>Risk by contract type</h2>
+      <div class="bar-row" ng-repeat="c in vm.summary.contracts">
+        <span class="label">{{c.contract}}</span>
+        <span class="bar"><i ng-style="{width: (c.avg_probability * 100) + '%'}"></i></span>
+        <span class="value">{{c.avg_probability * 100 | number:1}}%</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Model comparison <small>test rows: {{vm.models.test_rows | number}}</small></h2>
+      <table>
+        <tr><th>Model</th><th>ROC-AUC</th><th>Precision</th><th>Recall</th></tr>
+        <tr ng-repeat="m in vm.models.models" ng-class="{best: m.name === vm.models.best}">
+          <td>{{m.name}}</td><td>{{m.roc_auc | number:3}}</td>
+          <td>{{m.precision | number:3}}</td><td>{{m.recall | number:3}}</td>
+        </tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Retention campaign list</h2>
+    <div class="filters">
+      <button ng-repeat="b in ['', 'high', 'medium', 'low']" ng-class="{active: vm.filter === b}"
+              ng-click="vm.setBand(b)">{{b || 'all'}}</button>
+      <span class="pager">
+        <button ng-disabled="vm.page <= 1" ng-click="vm.go(vm.page - 1)">&lsaquo;</button>
+        page {{vm.page}} of {{vm.pages}}
+        <button ng-disabled="vm.page >= vm.pages" ng-click="vm.go(vm.page + 1)">&rsaquo;</button>
+      </span>
+    </div>
+    <div class="scroll">
+      <table>
+        <tr><th>Customer</th><th>Risk</th><th>Probability</th><th>Contract</th><th>Tenure</th>
+            <th>Monthly</th><th>Support calls</th><th>Late payments</th><th>Recommended action</th></tr>
+        <tr ng-repeat="c in vm.customers">
+          <td>{{c.customer_id}}</td>
+          <td><span class="pill {{c.risk_band}}">{{c.risk_band}}</span></td>
+          <td>{{c.churn_probability * 100 | number:1}}%</td>
+          <td>{{c.contract}}</td><td>{{c.tenure_months}} mo</td>
+          <td>${{c.monthly_charges | number:2}}</td>
+          <td>{{c.support_calls}}</td><td>{{c.late_payments}}</td><td>{{c.action}}</td>
+        </tr>
+      </table>
+    </div>
+  </section>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/angular.js/1.6.9/angular.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
